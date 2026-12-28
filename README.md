@@ -27,6 +27,7 @@ You only do this once: Wams keeps itself up to date. Songs, covers and lyrics ne
 - **Lyrics** sets where the words go (a window, the desktop where they never catch clicks, or both) and how the
   **Text** looks: 35 styles, font, size and color. Timing and other fine tuning are under **More**. **Lyrics in**, also there, picks the language for songs that come in several, such as Hindi, Tamil and Telugu. If a song has
   only line times, its words are spaced out within each line.
+- The lyrics window comes up by itself when Wams opens. To have the words on the desktop instead, choose Desktop under **Where**.
 - The lyrics window has three views, named at its top right: **Full cover**, **Side by side** and **Lock screen**.
   **Style** shows all 35 styles moving at once, **Text** sets the font, size and color with a live preview, and in the Lock screen view
   **Background** picks what is behind the words. ← and → step through styles, or backgrounds in the Lock screen view.

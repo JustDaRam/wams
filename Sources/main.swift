@@ -78,6 +78,9 @@ final class AppController: NSObject, ObservableObject, NSApplicationDelegate, NS
         NSApp.activate(ignoringOtherApps: true)
     }
 
+    /// The lyrics window comes up by itself whenever Wams opens, even if it was closed last time, unless the lyrics are off or belong to the desktop.
+    var opensScreen: Bool { player.linked && settings.lyricPlace != "desktop" && (settings.lyricsOn || settings.screenOpen) }
+
     /// The lyrics in a window of their own.
     func openScreen() {
         popover.performClose(nil)
@@ -143,7 +146,10 @@ final class AppController: NSObject, ObservableObject, NSApplicationDelegate, NS
         rebuildWindows()
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
         MainActor.assumeIsolated { updates.start() }
-        if settings.screenOpen, player.linked, settings.lyricPlace != "desktop" { openScreen() }
+        if opensScreen { openScreen() }
+        // The same once a player is first linked, or when the lyrics are moved off the desktop.
+        player.$linked.dropFirst().removeDuplicates().filter { $0 }.map { _ in }.merge(with: settings.$lyricPlace.removeDuplicates().scan(("", "")) { ($0.1, $1) }.filter { $0.0 == "desktop" }.map { _ in })
+            .receive(on: DispatchQueue.main).sink { [weak self] in if let self, self.opensScreen, self.screen == nil { self.openScreen() } }.store(in: &bag)
         if UserDefaults.standard.bool(forKey: "openMain") { openWindow() }       // `open Wams.app --args -openMain YES`
         if !UserDefaults.standard.bool(forKey: "welcomed") {
             UserDefaults.standard.set(true, forKey: "welcomed")

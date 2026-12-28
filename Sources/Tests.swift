@@ -1047,6 +1047,12 @@ private func save(_ image: CGImage?, _ path: String) -> Bool {
         set.lyricPlace = "both"; set.screenStyle = .record; set.screenOpen = false
         let again = Settings(store: UserDefaults(suiteName: suite)!)
         expect(again.lyricPlace == "both" && again.screenStyle == .record && again.screenLayout == "Side" && !again.screenOpen, "remembers the lyrics window")
+        // Wams opens on its lyrics window: also after it was closed, but not over a wish for the desktop, for no lyrics, or before a player is linked.
+        func opens(_ change: (UserDefaults) -> Void) -> Bool {
+            let name = "wams.opens", d = UserDefaults(suiteName: name)!; d.removePersistentDomain(forName: name); defer { d.removePersistentDomain(forName: name) }
+            d.set(true, forKey: "playerLinked"); d.set(false, forKey: "screenOpen"); change(d); return AppController(store: d).opensScreen
+        }
+        expect(opens { _ in } && opens { $0.set("both", forKey: "lyricPlace") } && !opens { $0.set("desktop", forKey: "lyricPlace") } && !opens { $0.set(false, forKey: "lyricsOn") } && !opens { $0.set(false, forKey: "playerLinked") }, "opens on the lyrics window, unless asked not to")
         // Every line can be found again from where it is drawn, so clicking one goes to it.
         let l = LyricsView.sample, st = Stage.at(l.lines[1].start + 0.2, l, set.lyricLook.with(.flow), size: CGSize(width: 600, height: 700), beat: 0)
         let ys = Dictionary(grouping: st.words, by: \.line).mapValues { $0.map(\.at.y).reduce(0, +) / Double($0.count) }
