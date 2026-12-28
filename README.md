@@ -5,7 +5,16 @@ The light glows with the song's beat and turns one step for every word sung, or 
 syllable when a song's word times aren't known.
 When nobody is singing it turns with the beat instead.
 
-**[Download Wams](https://github.com/JustDaRam/wams/releases/latest/download/Wams.dmg)**, open it and follow "Read me first". You only do this once: Wams keeps itself up to date.
+## Installing
+
+1. **[Download Wams](https://github.com/JustDaRam/wams/releases/latest/download/Wams.dmg)**, open it and drag Wams onto Applications.
+2. Open Wams from Applications. macOS will say it can't check who made it, because the app isn't registered with Apple. Click Done.
+3. Go to System Settings > Privacy & Security, scroll down and click **Open Anyway** next to Wams.
+4. When asked, allow system audio, so the light can follow your music, and Spotify or Music, for the song, its cover and lyrics.
+
+You only do this once: Wams keeps itself up to date. Songs, covers and lyrics need the Spotify or Music app on your Mac, not a browser.
+
+## Using it
 
 - Open `Wams.app`, then click its icon in the Dock or the W in the menu bar.
 - Choose Dance and allow system audio when macOS asks.
@@ -51,6 +60,6 @@ sends GitHub nothing about you or your music. An update is only installed if it 
 `./build.sh` (needs Xcode) runs the checks and makes `Wams.app` for this Mac, `Wams.dmg` for people who are new to Wams, and `Wams.zip`
 for copies that update themselves, for Apple and Intel Macs. The shared copies are signed with a key called "Wams Updates", kept in
 the maker's keychain. Without that key they are unsigned and can't update themselves. Wams isn't notarized by Apple, so people have
-to click Open Anyway in System Settings > Privacy & Security the first time; the DMG has a note that explains it.
+to click Open Anyway in System Settings > Privacy & Security the first time; the DMG window says so.
 
 `./release.sh 0.3 "What is new"` builds that version and publishes it, and every copy of Wams picks it up.

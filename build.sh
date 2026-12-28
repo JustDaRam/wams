@@ -27,11 +27,10 @@ iconutil -c icns "$work/t.iconset" -o "$app/Resources/Wams.icns"
 # "Wams Updates" is this app's own key. It names no one, lets macOS remember permissions from one version to the next,
 # and is how Wams knows an update is genuine. Without it the shared copy is unsigned and can't update itself.
 key=$(security find-identity -p codesigning | awk '/"Wams Updates"/ {print $2; exit}')
-mkdir "$work/dmg"; cp -R "$work/Wams.app" "Read me first.txt" "$work/dmg/"; ln -s /Applications "$work/dmg/Applications"
-[[ -z "$key" || -z "$(plutil -extract WamsUpdates raw Info.plist 2>/dev/null)" ]] || echo "Wams updates itself, so you only need to do this once." >> "$work/dmg/Read me first.txt"
+mkdir "$work/dmg"; cp -R "$work/Wams.app" "$work/dmg/"
 codesign --force --timestamp=none --sign "${key:--}" "$work/dmg/Wams.app"
 codesign --verify --strict "$work/dmg/Wams.app"
-hdiutil create -quiet -volname Wams -srcfolder "$work/dmg" -format ULFO -ov "$work/Wams.dmg"
+dmg/make.sh "$work/dmg/Wams.app" "$work/Wams.dmg"
 rm -f Wams.zip
 [[ -z "$key" ]] || ditto -c -k --keepParent "$work/dmg/Wams.app" Wams.zip       # what installed copies download
 # This Mac's copy: the same key, or else the Apple Development certificate, so macOS remembers its permissions between builds.
