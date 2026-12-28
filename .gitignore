@@ -1,0 +1,9 @@
+.DS_Store
+Wams.app/
+Wams.dmg
+Wams.zip
+test-output/
+logo/drafts/
+*.p12
+*.key
+*.pem
