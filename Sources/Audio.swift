@@ -117,7 +117,7 @@ final class Analyzer {
     }
 }
 
-/// Reads the sound the Mac is already playing through a Core Audio tap. Never uses the microphone.
+/// Reads the sound Spotify and Music are playing through a Core Audio tap, and no other app's. Never uses the microphone.
 final class SystemAudio {
     let analyzer = Analyzer()
     private(set) var error: String?
@@ -129,6 +129,9 @@ final class SystemAudio {
     // so all of it happens here and never on the main thread.
     private let control = DispatchQueue(label: "tidelight.control")
     private var attempt = 0
+    private var wanted = false, watching = false, heard: [AudioObjectID] = []       // used on `control` only
+    /// False while neither Spotify nor Music is open. There is nothing to listen to then.
+    private(set) var hasMusic = false
     private(set) var active = false       // asked to listen, maybe still waiting
     private(set) var running = false      // really listening
     var onChange: () -> Void = {}
@@ -138,7 +141,9 @@ final class SystemAudio {
         active = true; error = nil; attempt += 1
         let mine = attempt
         control.async {
+            self.wanted = true; self.watch()
             let problem = self.open()
+            if problem != nil { self.wanted = false }
             DispatchQueue.main.async {
                 guard mine == self.attempt else { return }
                 self.error = problem
@@ -153,12 +158,17 @@ final class SystemAudio {
         guard active else { return }
         attempt += 1
         active = false; running = false
-        control.async { self.close() }
+        control.async { self.wanted = false; self.close() }
     }
 
     /// Returns what went wrong, or nil when listening.
     private func open() -> String? {
-        let desc = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
+        heard = Self.music()
+        let any = !heard.isEmpty
+        DispatchQueue.main.async { self.hasMusic = any }
+        beatLog.notice("listening to \(self.heard.count, privacy: .public) music apps")
+        guard any else { return nil }
+        let desc = CATapDescription(stereoMixdownOfProcesses: heard)
         desc.name = "Wams"
         desc.isPrivate = true
         desc.muteBehavior = .unmuted
@@ -221,15 +231,50 @@ final class SystemAudio {
 
     func clearError() { error = nil }
 
-    /// Whether any app is playing sound on this Mac right now.
-    static var sounding: Bool {
-        var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyProcessObjectList, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain), n: UInt32 = 0
+    // MARK: Only music
+
+    /// The apps whose sound counts. Videos, calls, games and everything else are never listened to.
+    static func isMusic(_ bundle: String) -> Bool {
+        var apps = ["com.spotify.client", "com.apple.music"]
+        #if CHECKS
+        if let more = ProcessInfo.processInfo.environment["WAMS_MUSIC"] { apps = [more] }
+        #endif
+        let b = bundle.lowercased(); return apps.contains { b == $0 || b.hasPrefix($0 + ".") }          // Spotify may play through a helper of its own
+    }
+    private static let list = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyProcessObjectList, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+    /// The music apps that are open, as macOS's sound system knows them.
+    private static func music() -> [AudioObjectID] {
+        var a = list, n: UInt32 = 0
         let all = AudioObjectID(kAudioObjectSystemObject)
-        guard AudioObjectGetPropertyDataSize(all, &a, 0, nil, &n) == noErr, n > 0 else { return false }
+        guard AudioObjectGetPropertyDataSize(all, &a, 0, nil, &n) == noErr, n > 0 else { return [] }
         var ids = [AudioObjectID](repeating: 0, count: Int(n) / 4)
-        guard AudioObjectGetPropertyData(all, &a, 0, nil, &n, &ids) == noErr else { return false }
-        a.mSelector = kAudioProcessPropertyIsRunningOutput
-        return ids.contains { var on: UInt32 = 0, z = UInt32(4); return AudioObjectGetPropertyData($0, &a, 0, nil, &z, &on) == noErr && on != 0 }
+        guard AudioObjectGetPropertyData(all, &a, 0, nil, &n, &ids) == noErr else { return [] }
+        a.mSelector = kAudioProcessPropertyBundleID
+        return ids.prefix(Int(n) / 4).filter { id in
+            var name: Unmanaged<CFString>?, z = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+            guard withUnsafeMutablePointer(to: &name, { AudioObjectGetPropertyData(id, &a, 0, nil, &z, $0) }) == noErr, let s = name?.takeRetainedValue() else { return false }
+            return isMusic(s as String)
+        }.sorted()
+    }
+    /// Whether a music app is playing sound on this Mac right now.
+    static var sounding: Bool {
+        var a = AudioObjectPropertyAddress(mSelector: kAudioProcessPropertyIsRunningOutput, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        return music().contains { var on: UInt32 = 0, z = UInt32(4); return AudioObjectGetPropertyData($0, &a, 0, nil, &z, &on) == noErr && on != 0 }
+    }
+    /// Music apps come and go; the listener follows them.
+    private func watch() {
+        guard !watching else { return }
+        watching = true
+        var a = Self.list
+        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &a, control) { [weak self] _, _ in
+            guard let self, self.wanted, Self.music() != self.heard else { return }
+            self.close(); let problem = self.open()
+            DispatchQueue.main.async {
+                guard self.active else { return }
+                if let problem { self.error = problem; self.running = false; self.active = false; self.control.async { self.wanted = false } }
+                self.onChange()
+            }
+        }
     }
 
     /// How long the current speakers or headphones take to play what the Mac sends them, as macOS reports it.

@@ -1097,6 +1097,8 @@ private func save(_ image: CGImage?, _ path: String) -> Bool {
         let at = { Stage.spring($0, 19) }, steps = (0...60).map { at(Double($0) / 60) }
         expect(abs(at(0.1) - 0.56) < 0.06 && at(0.25) > 0.93 && zip(steps, steps.dropFirst()).allSatisfy { $0 <= $1 } && steps.last! <= 1, "phone cards glide: \(Int(at(0.1) * 100))% by 0.1 s, \(Int(at(0.25) * 100))% by 0.25 s, no bounce")
         // A song on a phone or speaker keeps the light on; a paused one, or one heard here, doesn't count.
+        expect(["com.spotify.client", "com.spotify.client.helper", "com.apple.Music"].allSatisfy(SystemAudio.isMusic)
+            && !["com.google.Chrome.helper", "com.brave.Browser.helper", "com.apple.WebKit.GPU", "com.apple.QuickTimePlayerX", "com.apple.TV", "us.zoom.xos", "com.apple.MusicUIService", "com.spotify.clientx", ""].contains(where: SystemAudio.isMusic), "listens to Spotify and Music, never to videos, calls or browsers")
         expect(AppController.elsewhere(listening: true, playing: true, silence: 1e9) && !AppController.elsewhere(listening: true, playing: false, silence: 1e9)
             && !AppController.elsewhere(listening: true, playing: true, silence: 0.1) && !AppController.elsewhere(listening: false, playing: true, silence: 1e9), "the light stays on for a song playing on another device")
         let far = BeatClock(); var most = 0.0, least = 9.0

@@ -45,7 +45,7 @@ You only do this once: Wams keeps itself up to date. Songs, covers and lyrics ne
   LRCLIB doesn't say its lyrics are licensed, so use a licensed service before sharing the app.
 - To control songs, click Link Spotify or Music and allow it when macOS asks.
 - The voice is picked out on your Mac with the voice isolation built into macOS.
-- It works with sound from any app. It never uses the microphone and saves no sound.
+- It listens only to the Spotify and Music apps, so videos, calls and games never set the light off. It never uses the microphone and saves no sound.
 - On Macs with a camera notch the light curves around it. To see that on any Mac, quit Wams and run
   `open Wams.app --args -tryNotch YES`.
 - Needs macOS 14.4 or later.

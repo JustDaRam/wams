@@ -418,8 +418,8 @@ final class AppController: NSObject, ObservableObject, NSApplicationDelegate, NS
             }
             else {
                 let paused = player.track?.playing == false
-                s = paused ? "Paused. The light moves again when the music does." : "Waiting for sound."
-                if !paused, Date().timeIntervalSince(listeningSince) > 8 && audio.analyzer.secondsSinceSound > 1e6 {
+                s = !audio.hasMusic ? "Open Spotify or Music and play a song." : paused ? "Paused. The light moves again when the music does." : "Waiting for a song in Spotify or Music."
+                if audio.hasMusic, !paused, SystemAudio.sounding, Date().timeIntervalSince(listeningSince) > 8 && audio.analyzer.secondsSinceSound > 1e6 {
                     s = "No sound yet. If music is playing, allow Wams under System Audio Recording."
                     help = true
                 }
